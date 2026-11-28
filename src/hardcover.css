@@ -1,0 +1,67 @@
+/* Solid boards turn in one 3D context. Button state never controls the material. */
+.hardcover-board {
+  --board-half: 2px;
+  --board-depth: calc(var(--board-half) * 2);
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.hardcover-board > :is(.hardcover-front, .hardcover-back) {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 6px 6px 3px;
+  backface-visibility: hidden;
+}
+.hardcover-board > .hardcover-front {
+  transform: translateZ(var(--board-half));
+  background: #592132;
+}
+.hardcover-board > .hardcover-back {
+  transform: rotateY(180deg) translateZ(var(--board-half));
+  background: #fbefe0;
+}
+.hardcover-edge {
+  position: absolute;
+  background: linear-gradient(90deg,#35111e,#7b3548 53%,#b07773);
+}
+.hardcover-edge-out {
+  width: var(--board-depth);
+  inset: 2px 0;
+  left: auto;
+  transform-origin: right;
+  transform: translateZ(calc(var(--board-half) * -1)) rotateY(90deg);
+}
+.hardcover-edge-top,.hardcover-edge-bottom {
+  inset: 0 2px auto 1px;
+  height: var(--board-depth);
+  transform-origin: top;
+  transform: translateZ(calc(var(--board-half) * -1)) rotateX(90deg);
+}
+.hardcover-edge-bottom {
+  top: auto;
+  bottom: 0;
+  transform-origin: bottom;
+  transform: translateZ(var(--board-half)) rotateX(90deg);
+}
+.press-art { perspective: clamp(1096px,192vw,1960px); }
+.press-face { container-type: inline-size; }
+.press-face .book-holder { font-size: 20cqi; }
+.hardcover-board .press-lining {
+  position: absolute;
+  inset: 0;
+  transform: none;
+  backface-visibility: visible;
+}
+.press-art[data-press-phase='6'] .hardcover-front,
+.passport-physical-frame[data-handoff='true'][data-open='false'][data-hard='false'] .hardcover-front {
+  view-transition-name: creditbridge-issued-cover;
+}
+::view-transition-group(creditbridge-issued-cover) {
+  animation-duration: .42s;
+  animation-timing-function: cubic-bezier(.3,.09,.23,1);
+}
+::view-transition-old(creditbridge-issued-cover) { display: none; }
+::view-transition-new(creditbridge-issued-cover) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(creditbridge-issued-cover) { animation-duration: .01ms; }
+}

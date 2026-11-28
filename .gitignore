@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vercel/
+
+# Local project reference material and skills
+references/
+.agents/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Generated test reports, recordings, and coverage
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+.playwright-cli/
+coverage/
+
+# Internal development documentation
+AGENTS.md
+DESIGN_DIRECTIONS.md
+DESIGN_REFERENCES.md
+DEVELOPMENT_HANDOFF.md
+PROJECT_SPEC.md
+SESSION_HANDOFF.md
+design-preview.html
+skills-lock.json

@@ -1,0 +1,183 @@
+.scoped-report p {
+  color: var(--color-graphite);
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+.credit-connected #credit-title .page-heading {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: clamp(14px,2.5vw,28px);
+}
+.credit-connected .page-heading h1 {
+  font-size: clamp(3.35rem,7.8vw,7.25rem);
+  margin-bottom: 0;
+}
+.credit-quickbar {
+  position: sticky;
+  top: 73px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  color: var(--color-graphite);
+  background: var(--color-paper);
+  border-block: 1px solid var(--color-rule);
+  font-size: .78rem;
+}
+.credit-quickbar .text-link,.ledger-review,.publication-links .text-link,.permission-actions .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-underline-offset: 3px;
+}
+.credit-quickbar .text-link { flex: 0 0 auto; }
+.financial-overview { margin-block: clamp(25px,5vw,66px); }
+.financial-balances {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(12px,6vw,78px);
+  border-bottom: 1px solid var(--color-rule);
+  padding-bottom: clamp(17px,3vw,35px);
+}
+.financial-balances > div + div { border-inline-start: 1px solid var(--color-rule); padding-inline-start: clamp(12px,4vw,52px); }
+.financial-balances dt,.financial-context dt { color: var(--color-graphite); font-size: .82rem; line-height: 1.35; }
+.financial-balances dd {
+  margin-top: 8px;
+  color: var(--color-charcoal);
+  font: 400 clamp(2.6rem,9vw,8.15rem)/.87 var(--font-display);
+  letter-spacing: -.045em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.financial-context {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.35fr;
+  gap: 12px 28px;
+  padding-top: 17px;
+}
+.financial-context dd { color: var(--color-charcoal); margin-top: .27rem; font-size: .95rem; font-weight: 540; }
+.credit-ledger .ledger-intro { padding-bottom: 10px; border-bottom: 1px solid var(--color-rule); align-items: baseline; }
+.credit-ledger .ledger-intro h2 { font-size: clamp(2.3rem,5vw,4.35rem); }
+.credit-ledger .ledger-paper { border: 0; box-shadow: none; background: transparent; }
+.credit-ledger .ledger-toolbar { padding-inline: 0; align-items: end; }
+.credit-ledger .account-trigger { min-height: 74px; }
+.credit-ledger .account-entity strong { font-weight: 620; }
+.credit-ledger .account-entity small { margin-top: 4px; line-height: 1.35; }
+.credit-ledger .account-balance { font-weight: 620; }
+.credit-ledger .account-detail { background: var(--color-ivory); }
+.credit-ledger .ledger-columns { gap: clamp(18px,4vw,56px); }
+.credit-ledger .ledger-provenance {
+  padding: clamp(18px,3vw,32px);
+  background: var(--color-ivory);
+  color: var(--color-charcoal);
+  border-block-start: 1px solid var(--color-burgundy);
+  box-shadow: 0 16px 32px -28px #2f102972;
+}
+.credit-ledger .ledger-provenance h3 { font-size: clamp(1.75rem,3vw,2.45rem); margin-block: 0 .9rem; }
+.credit-ledger .ledger-provenance ul li { border-color: var(--color-rule); padding-block: .85rem; font-size: .88rem; }
+.credit-ledger .ledger-provenance svg { color: var(--color-burgundy); }
+.credit-ledger .origin-illustration { border-color: var(--color-rule); }
+.origin-illustration summary,.assessment-details summary,.scoped-report summary { cursor: pointer; font-size: .86rem; color: var(--color-burgundy); }
+.origin-illustration summary { min-height: 44px; padding-block: 11px; }
+.origin-illustration .illustrative-origin strong { color: var(--color-burgundy); }
+.origin-illustration .illustrative-origin span,.origin-illustration .illustrative-origin small { color: var(--color-graphite); }
+
+.credit-page #assessment { scroll-margin-top: 129px; }
+.assessment-chapter { margin-block: clamp(42px,7vw,96px) clamp(12px,3vw,40px); }
+.assessment-invitation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 22px;
+  background: var(--color-ivory);
+  border-block: 1px solid var(--color-rule);
+  padding: clamp(21px,4.8vw,58px);
+}
+.assessment-invitation h2,.score-editorial h2 {
+  color: var(--color-charcoal);
+  font: 400 clamp(2.4rem,4.8vw,4.55rem)/.98 var(--font-display);
+  letter-spacing: -.029em;
+}
+.assessment-invitation p,.score-editorial p { max-width: 43ch; margin-top: .65rem; font-size: .91rem; line-height: 1.6; }
+.assessment-edition {
+  display: grid;
+  grid-template-columns: minmax(0,1.06fr) minmax(0,1fr);
+  background: var(--color-ivory);
+  border-bottom: 1px solid var(--color-rule);
+}
+.score-display {
+  display: grid;
+  align-content: center;
+  padding: clamp(26px,5.5vw,77px);
+  background: var(--color-charcoal);
+  color: var(--color-ivory);
+}
+.score-display > p:first-child { font-size: clamp(.77rem,1.3vw,1rem); color: #e5bfdc; }
+.score-display .result-score {
+  color: var(--color-ivory);
+  font-size: clamp(5rem,12vw,10rem);
+  line-height: .88;
+  margin-top: .15em;
+  white-space: nowrap;
+}
+.score-display .result-score small { color: #e5bfdc; margin-left: .35em; }
+.score-editorial { align-self: center; padding: clamp(22px,4.2vw,57px); }
+.score-editorial .muted { font-size: .8rem; }
+.score-editorial .button { margin-top: clamp(16px,2.4vw,30px); }
+.assessment-details { grid-column: 1/-1; border-top: 1px solid var(--color-rule); }
+.assessment-details summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  gap: 9px;
+  padding: 10px clamp(16px,4.2vw,56px);
+}
+.assessment-details[open] summary svg { transform: rotate(180deg); }
+.assessment-details .score-factors,.assessment-details > p { margin: 0 clamp(16px,4.2vw,56px) 16px; }
+.assessment-details > p { font-size: .82rem; }
+
+.passport-page .passport-publication { gap: 12px; padding-top: 19px; }
+.passport-page .passport-publication h2 { font-size: clamp(2.65rem,5.3vw,4.9rem); }
+.passport-page .passport-publication .muted { font-size: .91rem; line-height: 1.55; max-width: 31ch; }
+.publication-links,.permission-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 13px; }
+.publication-links .text-link { font-size: .82rem; }
+.publication-actions { margin-block: 3px; }
+.scoped-report { display: grid; gap: 20px; }
+dialog:has(.scoped-report) { width: min(640px, calc(100% - 30px)); }
+dialog:has(.scoped-report) .dialog-heading {
+  position: sticky;
+  top: -22px;
+  z-index: 1;
+  padding-block: 7px;
+  background: var(--color-ivory);
+  border-bottom: 1px solid var(--color-rule);
+}
+.scoped-report section { border-top: 1px solid var(--color-rule); padding-top: 13px; }
+.scoped-report h3 { font: 400 1.75rem/1.05 var(--font-display); color: var(--color-charcoal); margin-bottom: 8px; }
+.scoped-report dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 15px; }
+.scoped-report dt { color: var(--color-graphite); font-size: .75rem; }
+.scoped-report dd { font-weight: 560; font-size: .87rem; overflow-wrap: anywhere; }
+.scoped-report details { border-bottom: 1px solid var(--color-rule); padding-block: 8px; }
+.scoped-report details p,.scoped-report section > .muted { margin-block: 7px 0; }
+.scoped-report .button { justify-self: start; }
+@media (max-width: 680px) {
+  .credit-quickbar { top: 0; }
+  .credit-page #assessment { scroll-margin-top: 60px; }
+  .assessment-edition { grid-template-columns: 1fr; }
+  .score-display { padding-block: 25px 32px; }
+  .credit-ledger .ledger-intro { align-items: start; }
+}
+@media (max-width: 400px) {
+  .financial-context { grid-template-columns: 1fr 1fr; }
+  .financial-context > div:last-child { grid-column: 1/-1; }
+  .financial-balances { gap: 8px; }
+  .financial-balances dt { min-height: 2.7em; }
+  .credit-quickbar { gap: 6px; font-size: .69rem; }
+  .credit-quickbar .text-link { font-size: .73rem; }
+  .permission-actions { grid-column: 1 / -1; }
+}
