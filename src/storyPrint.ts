@@ -1,5 +1,4 @@
-const width = 512
-const height = 640
+import { coverHeight as height, coverWidth as width, paintBrandEdition } from './coverStock'
 
 const details = [
   ['Account summary', 'ACCOUNT BALANCE', '8,490.20', 'Opening balance', '8,220.06'],
@@ -11,11 +10,13 @@ const details = [
   ['Financial record', 'CLOSING BALANCE', '6,250.00', 'Deposit adjustment', '+90.85'],
 ]
 
-function stock(paint: (context: CanvasRenderingContext2D) => void) {
+function stock(paint: (context: CanvasRenderingContext2D) => void, density = 1) {
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  paint(canvas.getContext('2d')!)
+  canvas.width = width * density
+  canvas.height = height * density
+  const context = canvas.getContext('2d')!
+  context.scale(density, density)
+  paint(context)
   return canvas
 }
 
@@ -67,35 +68,7 @@ export function makeStoryPrint() {
     context.textAlign = 'left'
     context.fillText('SYNTHETIC / CREDITBRIDGE ARCHIVE', 53, 551)
   }))
-  const cover = stock(context => {
-    const gold = context.createLinearGradient(40, 60, 510, 460)
-    gold.addColorStop(0, '#d4ad8b')
-    gold.addColorStop(.42, '#fff0d2')
-    gold.addColorStop(.70, '#f2d4ad')
-    gold.addColorStop(1, '#ad775e')
-    context.fillStyle = gold
-    context.strokeStyle = gold
-    context.lineWidth = 1.45
-    context.strokeRect(44, 47, 424, 546)
-    context.globalAlpha = .42
-    context.strokeRect(52, 55, 408, 530)
-    context.globalAlpha = 1
-    context.save()
-    context.translate(190, 134)
-    context.scale(3.3, 3.3)
-    context.lineWidth = 1.25
-    context.stroke(new Path2D('M4 29V21a10 10 0 0 1 20 0v8M16 29v-8a10 10 0 0 1 20 0v8M4 33h32'))
-    context.restore()
-    context.textAlign = 'center'
-    context.font = '600 54px "DM Sans Variable", sans-serif'
-    context.fillText('CreditBridge', 256, 318)
-    context.font = '400 56px "Instrument Serif", Georgia, serif'
-    context.fillText('Credit Passport', 256, 381)
-    context.beginPath()
-    context.moveTo(188, 428); context.lineTo(324, 428); context.stroke()
-    context.font = '600 15px "DM Sans Variable", sans-serif'
-    context.fillText('FINANCIAL HISTORY ACROSS BORDERS', 256, 504)
-  })
+  const cover = stock(paintBrandEdition, 2)
   return { records, cover }
 }
 

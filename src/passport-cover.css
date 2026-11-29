@@ -1,0 +1,43 @@
+.book-cover-art.edition-cover {
+  container-type: inline-size;
+  background: #351423;
+  border: 1px solid #895c60;
+  padding: 0;
+  color: #f1dcc7;
+}
+.book-cover-art.edition-cover::before, .book-cover-art.edition-cover::after { content: none; }
+.edition-material { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.edition-cover .book-brand {
+  position: absolute; inset: 6.5% auto auto 10.3%;
+  font: 670 clamp(8px,4.7cqi,17px)/1 var(--sans);
+  color: #f4ddbf;
+  gap: .35em;
+  text-shadow: 0 1px #2a101c;
+}
+.edition-cover .book-brand svg { width: 1.47em; height: 1.47em; color: #d6a98b; }
+.edition-title {
+  position: absolute; inset: 17% 7% auto 10.3%;
+  color: #f4dec6; font: 400 clamp(21px,16.5cqi,73px)/.84 var(--display);
+  letter-spacing: -.031em;
+  text-shadow: 0 1px #2b1421, 0 -1px #e1c4a455;
+}
+.edition-cover .book-holder {
+  position: absolute; inset: 85% 10% auto 10.3%;
+  color: #f0d9bf; font: 400 clamp(11px,9.2cqi,39px)/.83 var(--display);
+  letter-spacing: -.009em;
+  text-shadow: 0 1px #240b17;
+}
+.edition-cover .book-edition {
+  position: absolute; inset: auto 7% 3.5% 10.3%;
+  padding: 0; border: 0; color: #dfb79e;
+  font: 570 clamp(6px,3.4cqi,11px)/1 var(--sans);
+  letter-spacing: .09em; font-variant-numeric: tabular-nums;
+}
+.sealed-passport .book-cover-art.edition-cover { padding: 0; }
+.press-face .book-cover-art.edition-cover { padding: 0; }
+.press-face .edition-cover .book-holder, .sealed-passport .edition-cover .book-holder {
+  font-size: clamp(11px,8.6cqi,39px);
+}
+.permission-book .edition-cover .book-brand { font-size: clamp(6px,6cqi,10px); }
+.permission-book .edition-title { font-size: clamp(15px,17cqi,26px); }
+.permission-book .edition-cover .book-holder { font-size: clamp(9px,9cqi,15px); }

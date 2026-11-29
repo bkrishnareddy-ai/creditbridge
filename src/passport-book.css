@@ -307,12 +307,27 @@
   }
 }
 .book-text-view { display: none; }
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .book-accessible-spread { display: none; }
-  .book-text-view { display: block; margin-top: 14px; border-top: 1px solid var(--color-rule); padding-top: 10px; }
-  .book-text-view summary { cursor: pointer; font-weight: 640; color: var(--color-burgundy); }
-  .book-text-view article { display: grid; gap: 8px; padding: 18px 0; border-bottom: 1px solid var(--color-rule); }
-  .book-text-view article p, .book-text-view dt { font-size: .83rem; color: var(--color-graphite); }
-  .book-text-view dl > div { margin-bottom: 6px; overflow-wrap: anywhere; }
-  .book-text-view dd { font-weight: 580; }
+  .book-text-view { display: block; margin: 12px 0 0; }
+  .folio-selector { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .folio-selector button {
+    min-height: 46px; padding: 5px 8px; cursor: pointer; text-align: left; line-height: 1.18;
+    color: var(--color-graphite); border-bottom: 2px solid var(--color-rule); font-size: .78rem; font-weight: 600;
+  }
+  .folio-selector button span { margin-right: 3px; font-variant-numeric: tabular-nums; color: var(--color-burgundy); }
+  .folio-selector button[aria-pressed="true"] { border-color: var(--color-burgundy); color: var(--color-oxblood); background: #f4e7e0; }
+  .book-text-view article {
+    display: grid; gap: 7px; padding: 14px 12px; color: var(--color-oxblood);
+    background: linear-gradient(116deg,#fffaf2,#f7eee6); border-bottom: 1px solid var(--color-rule);
+  }
+  .book-text-view article h2 { font-size: clamp(1.55rem,6vw,2.25rem); }
+  .book-text-view article p { margin: 0; font-size: .82rem; color: var(--color-graphite); }
+  .book-text-view article > p:first-child { color: var(--color-burgundy); font-size: .72rem; font-weight: 650; }
+  .book-text-view dl > div {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: 6px;
+    align-items: baseline; padding-block: 4px; border-top: 1px solid #dccac455; overflow-wrap: anywhere;
+  }
+  .book-text-view dt { color: var(--color-graphite); font-size: .8rem; line-height: 1.33; }
+  .book-text-view dd { font-size: .88rem; font-weight: 580; }
 }

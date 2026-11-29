@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, BookOpen, Download, House, Landmark, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { changeConsent, creditHistory, dateLabel, journey, milestones, reviseProfile, totals, verificationLabel, type Profile } from './domain'
+import { changeConsent, creditHistory, dateLabel, journey, milestones, reviseProfile, totals, type Profile } from './domain'
 import { cleanProfile, ProfileFields } from './Entry'
 import { ConnectionInstrument } from './ConnectionInstrument'
 import { JourneyTrack } from './JourneyTrack'
@@ -38,7 +38,7 @@ export function WorkspaceLayout() {
       {storageError && <Notice error>Browser storage is unavailable. Changes may be lost after you reload.</Notice>}
       <div className="journey-outlet"><Outlet /></div>
     </main>
-    <footer className="journey-footer"><Link to="/">About CreditBridge</Link><span>Academic prototype · Stored on this device</span></footer>
+    <footer className="journey-footer"><Link to="/">About CreditBridge</Link><span>Academic prototype · Fictional financial records</span></footer>
   </div>
 }
 
@@ -53,11 +53,11 @@ export function Home() {
   const summary = totals(workspace.accounts)
   const [historyLabel, historyValue] = creditHistory(summary)
   const descriptions = [
-    '', `Confirm your financial origin and authorize a simulated connection for ${profile.country}.`,
-    'Your saved authorization lets Credit prepare your sample records automatically.',
-    'Your records are available. Review the ledger before generating your illustrative estimate.',
-    'Your assessment is ready. Capture it and your retrieved evidence in a downloadable issue.',
-    'Open your issued booklet, download the report, or manage local access.',
+    '', `Choose your record source in ${profile.country}.`,
+    'Authorization saved. Your records are next.',
+    'Review your accounts before estimating your score.',
+    'Add your records and assessment to your Passport.',
+    'Read, download, or manage access to your Passport.',
   ]
   return <>
     <section className="home-register" aria-labelledby="home-title">
@@ -86,7 +86,7 @@ export function Home() {
       <dl className="credit-totals">
         <div><dt>Deposits</dt><dd><NumberReveal value={summary.deposits} currency /></dd></div>
         <div><dt>{historyLabel}</dt><dd>{historyValue}</dd></div>
-        <div><dt>{workspace.assessment ? 'Illustrative assessment' : 'Connected institutions'}</dt><dd>{workspace.assessment ?
+        <div><dt>{workspace.assessment ? 'Credit estimate' : 'Institutions on file'}</dt><dd>{workspace.assessment ?
           <><NumberReveal value={workspace.assessment.score} /><small> / 850</small></> : new Set(workspace.accounts.map(row => row.institution)).size}</dd></div>
       </dl>
     </section>}
@@ -112,14 +112,14 @@ export function ProfilePage() {
   }
 
   return <div className="profile-page">
-    <PageHeading label="Your identity and preferences" title="Profile" description="Manage the details and permissions that travel with your CreditBridge journey." />
+    <PageHeading label="Your identity and preferences" title="Profile" />
     {message && <p role="status" className="ledger-feedback">{message}</p>}
     <div className="profile-composition">
       <aside className="profile-identity">
         <IdentityPlate profile={profile} verified={workspace.verification?.verified} />
         <div className="profile-match"><ShieldCheck size={20} />
-          <div><strong>{workspace.verification?.verified ? verificationLabel(workspace.verification) : 'Financial connection pending'}</strong>
-            {workspace.verification?.verified && <p>{workspace.verification.originDocument && `${workspace.verification.originDocument} · `}{workspace.verification.document} · {dateLabel(workspace.verification.date)} · Simulation</p>}</div>
+          <div><strong>{workspace.verification?.verified ? 'Verification complete' : 'Financial connection pending'}</strong>
+            {workspace.verification?.verified && <p>{workspace.verification.originDocument && `${workspace.verification.originDocument} · `}{workspace.verification.document} · {dateLabel(workspace.verification.date)}</p>}</div>
         </div>
       </aside>
       <section className="profile-sheet">
@@ -130,12 +130,12 @@ export function ProfilePage() {
       </section>
     </div>
     <section className="privacy-sheet">
-      <div><p className="eyebrow">On this device</p><h2>Privacy and settings</h2><p className="muted">Manage local sharing and download the information saved in this browser.</p></div>
+      <div><p className="eyebrow">On this device</p><h2>Privacy and settings</h2></div>
       <div><Consent checked={workspace.consent} onChange={value => update(current => changeConsent(current, value))} />
         <div className="actions"><button className="button secondary" onClick={() => downloadText('creditbridge-data.json', JSON.stringify(workspace, null, 2), 'application/json')}><Download size={16} /> Export data</button>
           <button className="button secondary" onClick={() => { navigate('/', { replace: true, flushSync: true }); signOut() }}><LogOut size={16} /> Sign out</button></div></div>
     </section>
-    <section className="reset-strip"><div><h2>Reset your journey</h2><p className="muted">Clear the profile, records, issued Passport and permissions from this browser.</p></div>
+    <section className="reset-strip"><div><h2>Reset your journey</h2><p className="muted">Clear your local profile, records and Passport.</p></div>
       <button className="button secondary danger-outline" onClick={() => setResetOpen(true)}>Reset data</button></section>
     {editing && <Dialog title="Edit profile" close={() => setEditing(null)}>
       <form className="form-panel" onSubmit={event => { event.preventDefault(); save(editing) }}>

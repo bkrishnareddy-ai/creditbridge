@@ -1,10 +1,12 @@
-import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import { ArrowRight, Check, FileText, Fingerprint, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { assessmentBase, money, points, type Account, type Assessment, type Passport, type Profile } from './domain'
 import { FolioImprint, Mark } from './ui'
 import { FitName } from './FitName'
 import { Hardcover } from './Hardcover'
+import { coverStock } from './coverStock'
+import './passport-cover.css'
 
 export const cinemaEase = [.22, 1, .36, 1] as const
 export const studioEase = [.34, .08, .23, 1] as const
@@ -121,6 +123,7 @@ export function SequenceStage({ label, labels, step, kind, children, recovery }:
   kind: 'assembly' | 'verification' | 'retrieval' | 'assessment' | 'issuance' | 'permission'; children: ReactNode; recovery?: ReactNode
 }) {
   const reduce = useReducedMotion()
+  const connection = kind === 'verification' || kind === 'retrieval'
   const stage = useRef<HTMLElement>(null)
   useEffect(() => {
     const target = stage.current
@@ -136,8 +139,8 @@ export function SequenceStage({ label, labels, step, kind, children, recovery }:
       <p role="status"><span className="sr-only">Step {step + 1} of {labels.length}. {labels[step]}</span>{reduce ? <span aria-hidden="true">{labels[step]}</span> :
         <AnimatePresence initial={false} mode="wait">
           <motion.span key={step} className="sequence-line" initial={{ y: '102%', opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-            aria-hidden="true" exit={{ y: '-100%', opacity: 0, transition: { duration: .13, ease: studioEase } }}
-            transition={{ duration: .22, ease: studioEase }}>{labels[step]}</motion.span>
+            aria-hidden="true" exit={{ y: '-100%', opacity: 0, transition: { duration: connection ? .07 : .13, ease: studioEase } }}
+            transition={{ duration: connection ? .14 : .22, ease: studioEase }}>{labels[step]}</motion.span>
         </AnimatePresence>}</p>
       <div className="sequence-ticks" aria-hidden="true">{labels.map((item, index) => <i key={item} className={index <= step ? 'lit' : ''} />)}</div>
     </div>}
@@ -191,30 +194,48 @@ export function AssessmentArt({ result, records, step }: { result: Assessment; r
         transition={{ duration: reduce ? 0 : .52, ease: cinemaEase }} style={{ '--factor-length': `${31 + value / assessmentBase * 69}%` } as CSSProperties} />
     </div>)}</div>
     <div className="evaluation-value">
-      <small>{step === 3 ? 'Illustrative result' : 'Illustrative calculation'}</small>
+      <small>{step === 3 ? 'Credit estimate' : 'Calculating your estimate'}</small>
       <motion.strong className="assessment-count" data-resolved={step === 3} aria-hidden="true">{displayed}</motion.strong>
-      {step === 3 && <span className="sr-only" role="status">Illustrative estimate {result.score} out of 850</span>}
+      {step === 3 && <span className="sr-only" role="status">Estimated score {result.score} out of 850</span>}
       <div className="evaluation-gauge" aria-hidden="true"><motion.span style={{ scaleX: scale }} /><i /></div>
     </div>
   </div>
 }
 
-export function Cover({ name, id }: { name: string; id?: string }) {
-  return <div className="book-cover-art"><FolioImprint /><span className="book-brand"><Mark size={28} /> CreditBridge</span>
-    <FitName name={name} className="book-holder" /><span className="book-edition"><span>Financial Passport</span><span>{id ?? 'Canada'}</span></span></div>
-}
+export const Cover = memo(function Cover({ name, id }: { name: string; id?: string }) {
+  const surface = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const canvas = surface.current!
+    const stock = coverStock()
+    canvas.width = stock.width
+    canvas.height = stock.height
+    canvas.getContext('2d')?.drawImage(stock, 0, 0)
+  }, [])
+
+  return <div className="book-cover-art edition-cover">
+    <canvas className="edition-material" ref={surface} aria-hidden="true" />
+    <span className="book-brand"><Mark size={25} /> CreditBridge</span>
+    <span className="edition-title">Credit<br />Passport</span>
+    <FitName name={name} className="book-holder" />
+    {id && <span className="book-edition">{id}</span>}
+  </div>
+})
 
 export function IssuanceArt({ profile, records, assessment, step, reference }: {
   profile: Profile; records: Account[]; assessment: Assessment; step: number; reference: string
 }) {
   const reduce = useReducedMotion()
   return <div className="press-art" aria-hidden="true" data-press-phase={step}>
-    <PressSheets name={profile.name} country={profile.country} total={records.length} score={assessment.score} step={Math.min(step, 4)} />
-    <div className="press-cover" data-ready={step >= 4}><div className="press-hinge" data-closed={step >= 5}>
-      <Hardcover faceClass="press-face" front={<>
-        <Cover name={profile.name} id={reference} /><span className="press-light" data-light={step === 6} />
-      </>} back={<div className="press-lining" />} />
-    </div></div>
+    <div className="press-body" data-bound={step >= 4}>
+      <div className="press-rear-board" />
+      <div className="press-spine" />
+      <PressSheets name={profile.name} country={profile.country} total={records.length} score={assessment.score} step={Math.min(step, 4)} />
+      <div className="press-cover"><div className="press-hinge" data-closed={step >= 5}>
+        <Hardcover faceClass="press-face" front={<>
+          <Cover name={profile.name} id={reference} /><span className="press-light" data-light={step === 6} />
+        </>} back={<div className="press-lining" />} />
+      </div></div>
+    </div>
     {step >= 6 && <motion.div className="press-seal" initial={reduce ? false : { scale: 1.35, opacity: .1 }}
       animate={{ scale: 1, opacity: 1 }} transition={{ duration: reduce ? 0 : .31 }}><ShieldCheck size={29} /> Sealed</motion.div>}
   </div>
@@ -226,7 +247,7 @@ const PressSheets = memo(function PressSheets({ name, country, total, score, ste
   const reduce = useReducedMotion()
   const papers = [
     { title: 'Holder record', line: name },
-    { title: 'Financial identity', line: 'Verified in simulation' },
+    { title: 'Financial identity', line: 'Verification complete' },
     { title: 'International ledger', line: `${total} records from ${country}` },
     { title: 'Assessment', line: `${score} / 850` },
   ]
@@ -236,16 +257,15 @@ const PressSheets = memo(function PressSheets({ name, country, total, score, ste
         initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: step < 4 ? .45 + step * .15 : 1 }}
         transition={{ duration: reduce ? 0 : .55, ease: cinemaEase }} />
     </svg>
-    {papers.map((paper, layer) => <motion.div key={paper.title} className="press-sheet" initial={reduce ? false : { x: -66 - layer * 9, y: 34 + layer * 13, rotateX: 54, rotateZ: -24, opacity: .32 }}
+    {papers.map((paper, layer) => <motion.div key={paper.title} className="press-sheet" initial={reduce ? false : { x: -66 - layer * 9, y: 34 + layer * 13, rotateX: 54, rotateZ: -16, opacity: .32 }}
       animate={{ x: step >= 4 ? 0 : step >= layer ? (layer - 2) * 23 : -95 + layer * 17,
-        y: step >= 4 ? (3 - layer) * 2 : step >= layer ? (layer - 1) * 12 : -38 + layer * 26,
-        rotateX: step >= layer ? step >= 4 ? 0 : 27 : 57, rotateZ: step >= 4 ? -8 : step >= layer ? -24 + layer * 10 : -22,
+        y: step >= 4 ? 0 : step >= layer ? (layer - 1) * 12 : -38 + layer * 26,
+        z: step >= 4 ? -2 + layer * 1.15 : 0,
+        rotateX: step >= layer ? step >= 4 ? 0 : 27 : 57, rotateZ: step >= 4 ? 0 : step >= layer ? -16 + layer * 10 : -14,
         opacity: step >= layer ? 1 : .28 }}
       transition={{ duration: reduce ? 0 : .48, ease: studioEase }}>
       <FileText size={21} /><span>{paper.title}</span><strong>{layer === 0 ? <FitName name={paper.line} /> : paper.line}</strong><i /><i /><i />
     </motion.div>)}
-    <motion.span className="press-binding" initial={false} animate={{ opacity: step >= 4 ? 1 : 0, scaleY: step >= 4 ? 1 : .23 }}
-      transition={{ duration: reduce ? 0 : .46, ease: studioEase }} />
   </>
 })
 

@@ -41,7 +41,7 @@ export function FailureRecovery({ failure, retry, changeMethod }: { failure: Fai
     initial={reduce ? false : { opacity: .5, y: 10 }} animate={{ opacity: 1, y: 0 }}
     transition={{ duration: reduce ? 0 : .35, ease: cinemaEase }}>
     <header role="alert">
-      <p className="eyebrow">Simulation paused</p><h2 id="failure-result">{title}</h2><p>{reason}</p>
+      <p className="eyebrow">Action needed</p><h2 id="failure-result">{title}</h2><p>{reason}</p>
     </header>
     <p>{recovery}</p>
     <div className="actions"><button type="button" className="button primary" onClick={retry}>Try again <ArrowRight size={16} aria-hidden="true" /></button>

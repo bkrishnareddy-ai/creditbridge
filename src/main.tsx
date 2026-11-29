@@ -13,6 +13,7 @@ import './product.css'
 import './workspace-design.css'
 import './experience-refinements.css'
 import './hardcover.css'
+import './mobile.css'
 import { Landing } from './Landing'
 import { WorkspaceProvider } from './store'
 

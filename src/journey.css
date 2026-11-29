@@ -1405,17 +1405,6 @@ dialog[open] {
   color: var(--color-burgundy);
   overflow-wrap: anywhere;
 }
-.press-binding {
-  position: absolute;
-  left: -2%;
-  top: 3%;
-  bottom: 2%;
-  width: 10px;
-  transform: rotate(-8deg);
-  border-left: 2px solid var(--metal);
-  background: #2f1029;
-  box-shadow: 4px 3px 6px #2f102978;
-}
 .press-light {
   position: absolute;
   inset: 4% -8%;

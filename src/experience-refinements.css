@@ -72,9 +72,32 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.press-art .press-cover { transform: rotateZ(-8deg); transform-style: preserve-3d; visibility: hidden; }
-.press-art .press-cover[data-ready="true"] { visibility: visible; }
-.sequence-art .press-sheet { box-shadow: 0 3px #c7ab9c; }
+.press-body {
+  --press-cover-center: 6px;
+  --press-board-half: 2px;
+  --press-edge: calc(var(--press-cover-center) + var(--press-board-half));
+  position: absolute; inset: 0; transform: rotateZ(-8deg); transform-origin: left center; transform-style: preserve-3d;
+}
+.press-body :is(.press-rear-board,.press-spine,.press-cover) { visibility: hidden; }
+.press-body[data-bound="true"] :is(.press-rear-board,.press-spine,.press-cover) { visibility: visible; }
+.press-body .hardcover-board { --board-half: var(--press-board-half); }
+/* Raster the front before it swings into view. The solid reverse face occludes it in depth. */
+.press-body .hardcover-board > .hardcover-front { backface-visibility: visible; will-change: transform; }
+.press-body .press-coordinate { transform: translateZ(-18px); }
+.press-art .press-cover { transform: translateZ(var(--press-cover-center)); transform-style: preserve-3d; }
+.press-rear-board {
+  position: absolute; inset: 0; transform: translateZ(calc(var(--press-edge) * -1));
+  border-radius: 3px 6px 6px 3px; border: 1px solid #ad767a; background: #5a2133;
+  box-shadow: 2px 3px #381322;
+}
+.press-spine {
+  position: absolute; inset: 0 auto 0 0; width: calc(2 * var(--press-edge));
+  transform-origin: left center; transform: translateZ(var(--press-edge)) rotateY(90deg);
+  background: linear-gradient(90deg,#743343,#4b1829 24%,#61283b 78%,#9a5c66);
+  border-block: 1px solid #9b6068; box-shadow: inset 0 0 0 1px #d3a28f24;
+}
+.sequence-art .press-sheet { inset: 4px 4px 4px 2px; box-shadow: 0 1px #c7ab9c; }
+.press-face .book-cover-art { box-shadow: inset 0 0 0 1px #d1a09336; }
 .press-hinge {
   position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d;
   transform: rotateY(-125deg); transition: transform 680ms cubic-bezier(.62,.08,.28,1);
@@ -87,7 +110,6 @@
   background: linear-gradient(119deg,#592536,#80384b 61%,#67283a);
   box-shadow: inset 0 0 0 5px #efd0b21c;
 }
-.press-art .press-binding { transform: rotate(-8deg); transform-origin: left; }
 .sequence-art .press-face .press-light {
   inset: 0; border-radius: 4px 7px 7px 4px; mix-blend-mode: normal;
   background: linear-gradient(106deg,transparent 25%,#ffe0be2a 48%,transparent 70%);

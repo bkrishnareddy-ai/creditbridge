@@ -1,0 +1,90 @@
+html:has(.credits-theatre[open]) { overflow: hidden; overscroll-behavior: none; }
+.passport-colophon { display: flex; justify-content: end; margin-top: 22px; }
+.passport-colophon button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 3px 4px 12px;
+  color: var(--color-graphite); font-size: .73rem; font-weight: 600;
+}
+.passport-colophon button:hover { color: var(--color-burgundy); }
+
+.journey-shell dialog.credits-theatre[open] {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
+  overflow: hidden; overscroll-behavior: none;
+  margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  background: #2e101d; color: #f5dfc8; animation: none; outline: 0;
+  isolation: isolate;
+}
+.credits-theatre::backdrop { background: #2e101d; }
+.credits-screen,.credits-film,.credits-paper-stage,.credits-stage-light,.credits-lens,.credits-made,.credits-name-field,.credits-finale {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.credits-film {
+  overflow: hidden; isolation: isolate;
+  color: #f6ddc6; background: #170f17;
+}
+.credits-stage-light {
+  inset: -13%; width: 126%; height: 126%; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 49% 62%,#8950557a 0,#421b3563 32%,transparent 69%),
+    radial-gradient(ellipse at 73% 16%,#65496080,transparent 57%),
+    linear-gradient(128deg,#1b1722,#100c16 57%,#321623);
+}
+.credits-stage-light::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle,#f4caba 0 .35px,transparent .6px) 0 0 / 5px 5px;
+  opacity: .12;
+}
+.credits-paper-stage { display: block; }
+.credits-lens {
+  pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(ellipse at 49% 50%,#fff0c8b0 0,#c957779c 1.2%,#7e426d3b 13%,transparent 54%),
+    radial-gradient(ellipse 55% 1.1% at 50% 50%,#e89c9dcc,transparent);
+}
+.credits-made h1 {
+  margin: 0; position: absolute; top: max(7%,env(safe-area-inset-top)); left: max(7%,env(safe-area-inset-left));
+  color: #f0d4bd; font: 400 min(10.2vw,17dvh,148px)/.94 var(--display); letter-spacing: -.037em;
+}
+.credits-name-field { list-style: none; margin: 0; padding: 0; }
+.credits-name-field li {
+  position: absolute; top: 0; left: 0; color: #f8dfc4; white-space: nowrap;
+  font: 400 clamp(18px,3.5vw,54px)/1 var(--display); letter-spacing: -.012em;
+}
+.credits-name-field[data-fallback] {
+  top: 51%; height: auto; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 2.5vw;
+}
+.credits-name-field[data-fallback] li { position: relative; }
+.credits-finale { display: grid; place-items: center; }
+.credits-film[data-phase="reveal"] .credits-finale,
+.credits-film[data-phase="team"] .credits-finale { visibility: hidden; }
+.credits-finale h2 {
+  margin: 0; text-align: center;
+  font: 400 min(14vw,24dvh,210px)/.89 var(--display); letter-spacing: -.051em;
+  color: #fff0db; text-shadow: 0 1px 1px #28111a,0 0 .29em #32182d;
+}
+.credits-finale-lettering { display: flex; gap: .17em; }
+.credits-word { display: flex; align-items: baseline; }
+.credits-glyph { display: block; overflow: hidden; padding: .03em .08em .18em; margin-inline: -.08em; }
+.credits-glyph > span { display: block; transform-origin: 50% 100%; }
+.credits-theatre[data-complete="true"] .credits-made { visibility: hidden; }
+.credits-theatre[data-reduced="true"] .credits-finale,
+.credits-theatre[data-reduced="true"] .credits-finale .credits-glyph > span { opacity: 1 !important; transform: none !important; }
+
+.credits-theatre :focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+.credits-corner-exit {
+  position: absolute; z-index: 5; right: max(6px,env(safe-area-inset-right)); top: max(6px,env(safe-area-inset-top));
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  opacity: 0; color: #f6ddc6; background: #633447;
+}
+.credits-corner-exit:focus-visible { opacity: 1; }
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .credits-made h1 { top: max(7.5%,env(safe-area-inset-top)); font-size: clamp(52px,17vw,106px); }
+  .credits-name-field li { font-size: clamp(17px,5.15vw,31px); }
+  .credits-finale h2 { font-size: 22.5vw; }
+  .credits-finale-lettering { flex-direction: column; align-items: center; gap: 0; }
+  .credits-word + .credits-word { margin-top: -.16em; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .credits-made h1 { top: max(5%,env(safe-area-inset-top)); font-size: 15.4dvh; }
+  .credits-name-field li { font-size: clamp(17px,5.8dvh,30px); }
+}

@@ -40,7 +40,7 @@ export function ConnectionInstrument({ origin, method, phase, found = [], interr
   const id = useId()
   const reduced = useReducedMotion()
   const step = interrupted ? 4 : Math.min(6, phase)
-  const transition = { duration: reduced ? 0 : .5, ease: studioEase }
+  const transition = { duration: reduced ? 0 : .30, ease: studioEase }
   return <figure className="connection-instrument archive-connection" data-phase={phase} data-interrupted={interrupted}>
     <svg viewBox="0 0 620 400" aria-hidden="true">
       <defs>
@@ -102,7 +102,7 @@ export function ConnectionInstrument({ origin, method, phase, found = [], interr
             <g transform="skewX(20)"><motion.rect x="-145" y="-100" width="76" height="195"
               fill={`url(#${id}scan)`} initial={false}
               animate={{ x: phase >= 2 ? 244 : phase === 1 ? 127 : 0, opacity: phase === 1 && !reduced ? 1 : 0 }}
-              transition={{ duration: reduced ? 0 : .98, ease: studioEase }} /></g>
+              transition={{ duration: reduced ? 0 : .44, ease: studioEase }} /></g>
           </g>}
           {i === 4 && <g transform="translate(41 2) rotate(-11)" fill="none" stroke="#ecd0b9" strokeWidth="1">
             <ellipse rx="23" ry="19" /><ellipse rx="19" ry="15" strokeDasharray=".8 1.7" />
@@ -113,6 +113,6 @@ export function ConnectionInstrument({ origin, method, phase, found = [], interr
       {interrupted && <path d="m349 315 20 20m0-20-20 20" fill="none" stroke="#a1252d" strokeLinecap="round" strokeWidth="3" />}
     </svg>
     <figcaption><span>Source<strong>{origin}{method && <small> · {method}</small>}</strong></span><span>Destination<strong>Canada</strong></span></figcaption>
-    {found.length > 0 && <ul className="retrieval-institutions" aria-label="Discovered sample institutions">{found.map(name => <li key={name}>{name}</li>)}</ul>}
+    {found.length > 0 && <ul className="retrieval-institutions" aria-label="Institutions listed in the records">{found.map(name => <li key={name}>{name}</li>)}</ul>}
   </figure>
 }

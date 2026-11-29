@@ -11,11 +11,12 @@ import { IssuanceArt, PermissionArt, SequenceStage, useSequence } from './Journe
 import { issuedReport } from './report'
 import { FitName } from './FitName'
 import { useWorkspace } from './store'
-import { ActionLink, Confirm, Consent, Dialog, Field, Notice, PageHeading, downloadText } from './ui'
+import { ActionLink, Confirm, Consent, Dialog, Field, Mark, Notice, PageHeading, downloadText } from './ui'
+import { PresentationCredits } from './PresentationCredits'
 
 const issueSteps = ['Assembling your holder information', 'Adding your verified financial identity', 'Typesetting international records',
   'Printing the assessment', 'Binding the paper and cover', 'Closing the bound cover', 'Sealing your Passport']
-const shareSteps = ['Preparing the issued Passport', 'Applying the selected scope', 'Recording permission on this device', 'Simulated access recorded']
+const shareSteps = ['Preparing your Passport', 'Applying permissions', 'Saving access on this device', 'Local access saved']
 
 export function PassportGeneration() {
   const { workspace, update } = useWorkspace()
@@ -103,7 +104,7 @@ function ShareEditor({ passport, create, finish }: { passport: Passport; create:
     <dl><div><dt>Recipient</dt><dd>{review.recipient.email}</dd></div>
       <div><dt>Permission</dt><dd>{shareScopes.find(item => item.id === review.scope)?.label}</dd></div>
       <div><dt>Duration</dt><dd>{review.days} days</dd></div></dl>
-    <p className="muted">This creates a local permission entry. No invitation or access is sent.</p>
+    <p className="muted">Access stays on this device. No invitation is sent.</p>
     {error && <Notice error>{error}</Notice>}
     <div className="actions"><button className="button secondary" onClick={() => { setReview(null); setError('') }}>Back</button>
       <button className="button primary" onClick={() => sequence.start([720, 850, 740], () => {
@@ -153,7 +154,7 @@ function ScopedReport({ passport, share, download }: { passport: Passport; share
       </section>
       <button className="button primary" onClick={download}><Download size={17} /> Download authorized PDF</button>
     </>}
-    <p className="muted">Synthetic data. This preview is stored on this device. The assessment is an academic illustration.</p>
+    <p className="muted">Local demo report · Illustrative assessment</p>
   </div>
 }
 
@@ -166,6 +167,7 @@ export function PassportPage() {
   const { state: handoff } = useLocation()
   const translating = useViewTransitionState('/app/passport?open=1')
   const [sharing, setSharing] = useState(false)
+  const [credits, setCredits] = useState(false)
   const [revoking, setRevoking] = useState<Share | null>(null)
   const [reportId, setReportId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState('')
@@ -225,13 +227,13 @@ export function PassportPage() {
     }, true)
     if (!saved) return problem
     setNow(date)
-    setFeedback('Simulated access was recorded on this device.')
+    setFeedback('Access saved on this device.')
   }
 
   return <div className="passport-page">
-    <PageHeading label="Carry your financial story forward" title="Passport" description="Your portable financial identity, captured at the time of issue." />
+    <PageHeading label="Carry your financial story forward" title="Passport" />
     {!passport ? <section className="chapter-empty"><BookOpen size={30} /><h2>{assessment ? 'Ready for issuance' : 'Your Passport is taking shape'}</h2>
-      <p className="muted">Connect your financial history and generate an illustrative assessment to create a Passport.</p>
+      <p className="muted">Connect your financial history and get a credit estimate to create a Passport.</p>
       {assessment ? <ActionLink to="/app/credit#assessment">Generate Credit Passport</ActionLink> : <ActionLink to="/app/credit">Go to Credit</ActionLink>}</section> : <>
       {passportStale && <Notice>This previous issue retains its original records. Create an updated Passport before sharing.</Notice>}
       {feedback && <p className="ledger-feedback" role="status">{feedback}</p>}
@@ -241,7 +243,6 @@ export function PassportPage() {
         <aside className="passport-publication">
           <span className="eyebrow">{passportStale ? 'Previous issue' : 'Current issue'}</span><h2><FitName name={passport.name} /></h2>
           <p className="publication-id">{passport.id} · {dateLabel(passport.issued)}</p>
-          <p className="muted">A concise booklet, with a detailed financial report available as a PDF.</p>
           <div className="publication-actions">
             <button className="button primary" disabled={busy} onClick={() => exportFile('pdf')}><Download size={17} /> Download PDF</button>
             <div className="publication-links">
@@ -250,14 +251,13 @@ export function PassportPage() {
             </div>
             {passportStale && <ActionLink to={assessment ? '/app/credit#assessment' : '/app/credit'}>{assessment ? 'Issue new Passport' : 'Refresh assessment'}</ActionLink>}
           </div>
-          <p className="form-note">Academic document · Synthetic data.</p>
         </aside>
       </div>
       <section className="permission-panel" id="permissions" aria-labelledby="permissions-title">
         <header><div><p className="eyebrow"><LockKeyhole size={15} /> Your permissions</p><h2 id="permissions-title">Passport access</h2></div>
           <button className="button primary" disabled={!consent || passportStale} onClick={() => setSharing(true)}><Share2 size={17} /> Share Passport</button></header>
         <Consent checked={consent} onChange={value => update(current => changeConsent(current, value))} />
-        <p className="muted">Entries are simulated and local to this browser. Recipients receive no email or external access.</p>
+        <p className="muted">Access stays on this device. Recipients receive no email or link.</p>
         {shares.length ? <ul className="permission-rows">{shares.map(item => {
           const status = shareStatus(item, now)
           return <li key={item.id}><div><strong><FitName name={item.recipient.name} /></strong><small>{item.recipient.email}</small>
@@ -277,6 +277,10 @@ export function PassportPage() {
         <button className="text-link" onClick={() => setArchived(issue)}>View {issue.id}</button>
       </li>)}</ul>
     </details>}
+    <div className="passport-colophon">
+      <button type="button" aria-label="Presentation credits" aria-haspopup="dialog" onClick={() => setCredits(true)}><Mark size={16} /> Credits</button>
+    </div>
+    {credits && <PresentationCredits close={() => setCredits(false)} />}
     {archived && <Dialog title={`Previous issue · ${archived.id}`} close={() => setArchived(null)}>
       <PassportBook passport={archived} initiallyOpen />
       <div className="actions mt-4">
@@ -296,6 +300,6 @@ export function PassportPage() {
         ? { ...item, revoked: new Date().toISOString() } : item) }, 'Access revoked', revoking.recipient.name))
       setRevoking(null)
       setFeedback('Local access was revoked.')
-    }}>The permission stored on this device will be revoked.</Confirm>}
+    }}>This removes access to the local preview.</Confirm>}
   </div>
 }

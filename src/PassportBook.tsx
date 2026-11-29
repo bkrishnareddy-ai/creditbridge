@@ -16,6 +16,7 @@ type Playback = { stop: () => void }
 const limit = (value: number, min = 0, max = 1) => Math.max(min, Math.min(max, value))
 const duration = (distance: number, hard: boolean) => (hard ? .81 : .65) * (.48 + distance * .52)
 const pageLabel = (number: number) => String(number).padStart(2, '0')
+const phoneReader = '(max-width: 680px)'
 
 function LeafPage({ sheet }: { sheet: Sheet }) {
   const { leaf, number } = sheet
@@ -36,6 +37,7 @@ export function PassportBook({ passport, initiallyOpen = false, awaitingHandoff 
   const reduce = useReducedMotion()
   const [spread, setSpread] = useState(initiallyOpen && reduce ? 1 : 0)
   const [turn, setTurn] = useState<Turn | null>(null)
+  const [readingSide, setReadingSide] = useState<'left' | 'right'>('left')
   const openingRequested = useRef(initiallyOpen && !reduce)
   const book = useRef<HTMLElement>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -138,8 +140,10 @@ export function PassportBook({ passport, initiallyOpen = false, awaitingHandoff 
       setPaper(coverPaper.current!, coverInside)
       if (turn && !turn.hard && context) {
         pad = Math.ceil(width * .21)
-        const scale = Math.min(1.65, window.devicePixelRatio || 1)
         const wide = width * 2 + pad * 2, tall = height + pad * 2
+        // Budget the moving sheet, including its overscan, separately from the cached paper textures.
+        const mobileCap = Math.max(1.25, Math.min(2.15, Math.sqrt(535_000 / (wide * tall))))
+        const scale = Math.min(matchMedia(phoneReader).matches ? mobileCap : 1.65, window.devicePixelRatio || 1)
         overlay.width = Math.round(wide * scale); overlay.height = Math.round(tall * scale)
         overlay.style.width = `${wide}px`; overlay.style.height = `${tall}px`
         overlay.style.left = overlay.style.top = `${-pad}px`
@@ -175,6 +179,7 @@ export function PassportBook({ passport, initiallyOpen = false, awaitingHandoff 
 
   function finish(target: number) {
     running.current = null
+    setReadingSide('left')
     setSpread(target)
     setTurn(null)
   }
@@ -202,7 +207,7 @@ export function PassportBook({ passport, initiallyOpen = false, awaitingHandoff 
   function turnTo(next: number) {
     if (next === spread || next < 0 || next > spreads.length || running.current) return
     if (document.activeElement?.matches('.passport-physical-frame :focus-visible')) book.current?.focus({ preventScroll: true })
-    if (reduce) { setSpread(next); return }
+    if (reduce) { setReadingSide('left'); setSpread(next); return }
     const flight = begin(next)
     if (flight) settle(flight, true)
   }
@@ -308,10 +313,15 @@ export function PassportBook({ passport, initiallyOpen = false, awaitingHandoff 
       <button className="icon-button" aria-label="Next Passport spread" disabled={spread >= spreads.length || !!turn} onClick={() => turnTo(spread + 1)}><ArrowRight size={19} /></button>
     </div>
     {current && <p className="reader-hint">Drag a corner, swipe, or use the arrow keys to turn a page.</p>}
-    {previous && following && <details className="book-text-view">
-      <summary>Read this spread as text</summary>
-      <LeafPage sheet={previous} />
-      <LeafPage sheet={following} />
-    </details>}
+    {previous && following && <section className="book-text-view" aria-label="Read Passport pages">
+      <div className="folio-selector" role="group" aria-label="Pages in this spread">
+        {([['left', previous], ['right', following]] as const).map(([side, sheet]) => (
+          <button key={side} type="button" aria-pressed={readingSide === side} onClick={() => setReadingSide(side)}>
+            <span>{pageLabel(sheet.number!)}</span> {sheet.leaf.journey ? 'Document notes' : sheet.leaf.label}
+          </button>
+        ))}
+      </div>
+      <LeafPage sheet={readingSide === 'left' ? previous : following} />
+    </section>}
   </section>
 }

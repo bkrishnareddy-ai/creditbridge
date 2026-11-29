@@ -84,14 +84,44 @@ function makePaperGrain(width: number, height: number) {
   return paper
 }
 
+function mapCover(ctx: CanvasRenderingContext2D, texture: HTMLCanvasElement, [tl, tr, br, bl]: Point[], opacity: number) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(tl[0], tl[1]); ctx.lineTo(tr[0], tr[1]); ctx.lineTo(br[0], br[1]); ctx.lineTo(bl[0], bl[1]); ctx.closePath()
+  ctx.clip()
+  ctx.globalAlpha = opacity
+  const triangle = (origin: Point, right: Point, lower: Point, fourth: Point, opposite: boolean) => {
+    ctx.save()
+    const clip = opposite ? [right, fourth, lower] : [origin, right, lower]
+    const center = clip.reduce(([x, y], p) => [x + p[0] / 3, y + p[1] / 3], [0, 0])
+    ctx.beginPath()
+    clip.forEach(([x, y], i) => {
+      const px = x + (x - center[0]) * .009, py = y + (y - center[1]) * .009
+      if (i) ctx.lineTo(px, py)
+      else ctx.moveTo(px, py)
+    })
+    ctx.closePath()
+    ctx.clip()
+    const x = [(right[0] - origin[0]) / texture.width, (right[1] - origin[1]) / texture.width] as const
+    const y = [(lower[0] - origin[0]) / texture.height, (lower[1] - origin[1]) / texture.height] as const
+    ctx.transform(x[0], x[1], y[0], y[1], origin[0], origin[1])
+    ctx.drawImage(texture, 0, 0)
+    ctx.restore()
+  }
+  triangle(tl, tr, bl, br, false)
+  const inferred: Point = [tr[0] + bl[0] - br[0], tr[1] + bl[1] - br[1], 0]
+  triangle(inferred, tr, bl, br, true)
+  ctx.restore()
+}
+
 function drawArtwork(ctx: CanvasRenderingContext2D, width: number, height: number, position: number, look: Point, grain: HTMLCanvasElement, print: ReturnType<typeof makeStoryPrint>, mobile: boolean) {
   const upper = stops.findIndex(stop => stop > position)
   const end = upper < 0 ? stops.length - 1 : Math.max(1, upper)
   const start = end - 1
   const fraction = clamp((position - stops[start]) / (stops[end] - stops[start]))
-  const t = ease(clamp((fraction - .07) / .85))
-  const scale = Math.min(width * .325, height * .345) * mix(poses[start].scale, poses[end].scale, t)
-  const centerX = width * mix(poses[start].center, poses[end].center, t)
+  const t = ease(mobile ? fraction : clamp((fraction - .07) / .85))
+  const scale = Math.min(width * (mobile ? .32 : .325), height * (mobile ? .387 : .345)) * mix(poses[start].scale, poses[end].scale, t)
+  const centerX = width * (mix(poses[start].center, poses[end].center, t) + (mobile ? .025 * (1 - clamp(position / .30)) : 0))
   const centerY = height * .47
   const yaw = mix(poses[start].yaw, poses[end].yaw, t) + look[0] * .22
   const pitch = mix(poses[start].pitch, poses[end].pitch, t) + look[1] * .14
@@ -137,7 +167,7 @@ function drawArtwork(ctx: CanvasRenderingContext2D, width: number, height: numbe
   }
   ctx.stroke()
 
-  const strips = mobile ? 16 : 20
+  const strips = mobile ? 16 : width < 430 ? 16 : 20
   const faces: { a: Point; b: Point; c: Point; d: Point; depth: number; u: number; layer: number; light: number }[] = []
   for (let layer = 0; layer < sheetCount; layer++) {
     let bottom = plane(0, -1, layer), top = plane(0, 1, layer)
@@ -165,7 +195,7 @@ function drawArtwork(ctx: CanvasRenderingContext2D, width: number, height: numbe
   const coverReveal = ease(clamp((position - .80) / .16))
   faces.sort((a, b) => a.depth - b.depth)
   for (const { a, b, c, d, layer, light, u } of faces) {
-    const material = materials[layer]
+    const material = layer > 0 && layer < sheetCount - 1 ? blend(materials[layer], ivory, coverReveal) : materials[layer]
     const lamp = ctx.createLinearGradient(d[0], d[1], a[0], a[1])
     lamp.addColorStop(0, rgb(material, light * 1.09))
     lamp.addColorStop(.58, rgb(material, light))
@@ -180,7 +210,6 @@ function drawArtwork(ctx: CanvasRenderingContext2D, width: number, height: numbe
     const imprint = layer === sheetCount - 1 ? coverReveal : 0
     if (u > .07 && u < .96) {
       inkStrip(ctx, print.records[layer], u - 1 / strips, u, a, b, c, d, (1 - imprint) * .86)
-      inkStrip(ctx, print.cover, u - 1 / strips, u, a, b, c, d, imprint)
     }
     ctx.beginPath()
     ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(d[0], d[1]); ctx.lineTo(c[0], c[1])
@@ -189,6 +218,12 @@ function drawArtwork(ctx: CanvasRenderingContext2D, width: number, height: numbe
     ctx.lineWidth = .64
     ctx.stroke()
 
+  }
+
+  if (coverReveal > 0) {
+    const layer = sheetCount - 1
+    const corners = [project(plane(0, 1, layer)), project(plane(1, 1, layer)), project(plane(1, -1, layer)), project(plane(0, -1, layer))]
+    mapCover(ctx, print.cover, corners, coverReveal)
   }
 
   const border = Math.max(0, 1 - Math.abs(position - .30) / .17)
@@ -221,6 +256,30 @@ function drawArtwork(ctx: CanvasRenderingContext2D, width: number, height: numbe
 
 }
 
+const mobileQuery = '(max-width: 650px)'
+const settleAt = .86
+const actionAt = .92
+const crossingAt = .27
+
+function mobileRange(root: HTMLElement, shell: HTMLElement) {
+  const scroller = document.scrollingElement ?? document.documentElement
+  const viewport = window.visualViewport
+  const usable = Math.max(scroller.clientHeight, (viewport?.height ?? innerHeight) + (viewport?.offsetTop ?? 0))
+  const start = root.getBoundingClientRect().top + window.scrollY
+  const end = Math.min(start + root.clientHeight - shell.clientHeight, scroller.scrollHeight - usable)
+  return { start, distance: Math.max(1, end - start), bottom: scroller.scrollHeight - scroller.clientHeight }
+}
+
+export function jumpMobileStory(root: HTMLElement, chapter: 'opening' | 'crossing') {
+  if (!matchMedia(mobileQuery).matches) return false
+  const shell = root.querySelector<HTMLElement>('.story-frame')
+  if (!shell) return false
+  const { start, distance } = mobileRange(root, shell)
+  window.scrollTo({ top: chapter === 'opening' ? start : start + distance * settleAt * .35,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  return true
+}
+
 export function StoryArt({ track }: { track: RefObject<HTMLDivElement | null> }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -229,45 +288,140 @@ export function StoryArt({ track }: { track: RefObject<HTMLDivElement | null> })
     const ctx = element?.getContext('2d')
     if (!element || !root || !ctx) return
     const stage = root.querySelector<HTMLElement>('.story-stage')!
+    const shell = root.querySelector<HTMLElement>('.story-frame')!
+    const script = root.querySelector<HTMLElement>('.story-script')!
+    const footer = root.nextElementSibling as HTMLElement | null
+    const action = root.querySelector<HTMLElement>('.story-enter')!
+    const play = root.querySelector<HTMLButtonElement>('.story-play')!
+    const passportLink = root.querySelector<HTMLAnchorElement>('.story-passport-link')!
+    const copies = Array.from(script.querySelectorAll<HTMLElement>('.story-copy'))
+    const compact = matchMedia(mobileQuery)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const pointer = matchMedia('(pointer: fine)')
+    const visual = window.visualViewport
+    const alongside = matchMedia('(orientation: landscape) and (min-width: 500px) and (max-height: 430px)')
     let frame = 0
-    let width = 0, height = 0, pixelRatio = 0, distance = 1, top = 0
+    let playback = 0
+    const stopPlayback = () => { cancelAnimationFrame(playback); playback = 0 }
+    const playbackRange = () => {
+      if (compact.matches) {
+        const { start, distance, bottom } = mobileRange(root, shell)
+        return { distance, target: Math.min(bottom, start + distance * .99) }
+      }
+      const scroller = document.scrollingElement ?? document.documentElement
+      const end = Math.min(distance, finish + action.offsetHeight + 24)
+      return { distance: end, target: Math.min(scroller.scrollHeight - scroller.clientHeight, top + end) }
+    }
+    const playStory = () => {
+      if (playback) return
+      const range = playbackRange()
+      const origin = window.scrollY
+      const end = range.target
+      if (end <= origin) return
+      if (reduced.matches) {
+        window.scrollTo({ top: end, behavior: 'instant' })
+        return
+      }
+      const duration = Math.max(1350, 7600 * (end - origin) / range.distance) / 1.1
+      const began = performance.now()
+      const tick = (now: number) => {
+        const { target } = playbackRange()
+        const progress = clamp((now - began) / duration)
+        window.scrollTo({ top: mix(origin, target, ease(progress)), behavior: 'instant' })
+        playback = progress < 1 ? requestAnimationFrame(tick) : 0
+      }
+      playback = requestAnimationFrame(tick)
+    }
+    const followPassport = (event: MouseEvent) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      playStory()
+    }
+    let width = 0, height = 0, pixelRatio = 0, distance = 1, top = 0, finish = 1
     let grain: HTMLCanvasElement
-    let print = makeStoryPrint()
+    let print: ReturnType<typeof makeStoryPrint> | undefined
     let disposed = false
     let visible = true
     let look: Point = [0, 0, 0]
     let previous = -1
-    let lastPaint = -Infinity
-    const draw = (time: number) => {
+    const draw = () => {
       frame = 0
-      if (!visible || document.hidden || !width || !height) return
-      const progress = clamp((window.scrollY - top) / distance)
+      if ((!visible && !compact.matches) || document.hidden || !width || !height) return
+      const offset = window.scrollY - top
+      const crossing = distance * .64
+      let progress = offset > crossing ? mix(.64, 1, clamp((offset - crossing) / (finish - crossing))) : clamp(offset / distance)
+      let chapter = 0
+      if (compact.matches) {
+        const range = mobileRange(root, shell)
+        const atEnd = window.scrollY > 0 && window.scrollY >= range.bottom - 2
+        const travelled = (window.scrollY - range.start) / range.distance
+        progress = atEnd ? 1 : clamp(travelled / settleAt)
+        chapter = atEnd || travelled >= actionAt ? 2 : progress >= crossingAt ? 1 : 0
+        const crossingEdge = crossingAt * settleAt
+        const crossingExit = travelled > actionAt - .05
+        const opacity = chapter === 0 ? clamp((crossingEdge - travelled) / .05)
+          : chapter === 1 ? Math.min(clamp((travelled - crossingEdge) / .05), clamp((actionAt - travelled) / .05))
+          : atEnd ? 1 : clamp((travelled - actionAt) / .065)
+        const reveal = reduced.matches ? 1 : ease(opacity)
+        root.style.setProperty('--story-copy-alpha', String(reveal))
+        root.style.setProperty('--story-copy-offset', `${(1 - reveal) * (chapter === 0 || (chapter === 1 && crossingExit) ? -8 : 8)}px`)
+      }
       const nearest = stops.reduce((closest, stop, index) => Math.abs(stop - progress) < Math.abs(stops[closest] - progress) ? index : closest, 0)
-      const display = reduced.matches ? stops[nearest] : progress
-      if (previous === display) return
-      if (time - lastPaint < 12) { schedule(); return }
-      lastPaint = time
-      previous = display
-      root.dataset.beat = String(nearest)
-      drawArtwork(ctx, width, height, display, look, grain, print, width < 430)
+      const still = compact.matches ? (progress === 1 ? 1 : chapter ? .59 : 0) : stops[nearest]
+      const display = reduced.matches ? still : progress
+      if (previous !== display) {
+        previous = display
+        root.dataset.beat = String(nearest)
+        element.dataset.progress = String(display)
+        print ??= makeStoryPrint()
+        drawArtwork(ctx, width, height, display, look, grain, print, compact.matches)
+      }
+      if (compact.matches) {
+        const active = ['opening', 'crossing', 'closing'][chapter]
+        if (root.dataset.mobileChapter !== active) root.dataset.mobileChapter = active
+      } else {
+        const viewport = innerHeight
+        root.toggleAttribute('data-story-action-visible', action.getBoundingClientRect().top < viewport)
+        const captions = copies.map(copy => {
+          const section = copy.parentElement!.getBoundingClientRect()
+          const start = section.top + copy.offsetTop
+          const span = viewport * .19
+          const enter = ease(clamp((viewport - start) / span))
+          const exit = ease(clamp((start + copy.offsetHeight) / span))
+          return { copy, alpha: reduced.matches ? 1 : enter * exit, shift: reduced.matches ? 0 : 12 * (exit - enter) }
+        })
+        captions.forEach(({ copy, alpha, shift }) => {
+          copy.style.setProperty('--story-desktop-alpha', String(alpha))
+          copy.style.setProperty('--story-desktop-offset', `${shift}px`)
+        })
+      }
     }
-    const schedule = () => { if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw) }
+    const schedule = () => { if (!frame && (visible || compact.matches) && !document.hidden) frame = requestAnimationFrame(draw) }
     const resize = () => {
+      if (compact.matches) {
+        // The pinned frame must fit above the footer even when browser chrome takes space.
+        const viewport = visual?.scale === 1 ? Math.min(innerHeight, visual.height) : innerHeight
+        const caption = alongside.matches ? 0 : script.offsetHeight
+        const gap = Number.parseFloat(getComputedStyle(stage).marginBottom) || 0
+        const cap = `${Math.max(132, Math.floor(viewport - caption - gap - (footer?.offsetHeight ?? 0) - 18))}px`
+        if (shell.style.getPropertyValue('--story-clearance') !== cap) shell.style.setProperty('--story-clearance', cap)
+      }
       const bounds = element.getBoundingClientRect()
-      const ratio = Math.min(devicePixelRatio, bounds.width < 430 ? 1.25 : 1.55)
+      if (!bounds.width || !bounds.height) return
+      const cap = compact.matches ? Math.min(1.95, Math.sqrt(525_000 / (bounds.width * bounds.height))) : bounds.width < 430 ? 1.25 : 1.55
+      const ratio = Math.min(devicePixelRatio || 1, cap)
       if (bounds.width !== width || bounds.height !== height || ratio !== pixelRatio) {
         width = bounds.width
         height = bounds.height
         pixelRatio = ratio
         element.width = Math.round(width * ratio)
         element.height = Math.round(height * ratio)
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+        ctx.setTransform(compact.matches ? element.width / width : ratio, 0, 0, compact.matches ? element.height / height : ratio, 0, 0)
         grain = makePaperGrain(width, height)
       }
       top = window.scrollY + root.getBoundingClientRect().top
       distance = Math.max(1, root.clientHeight - stage.clientHeight)
+      finish = Math.max(distance * .68, Math.min(distance, window.scrollY - top + action.getBoundingClientRect().top - innerHeight - 12))
       previous = -1
       schedule()
     }
@@ -278,31 +432,56 @@ export function StoryArt({ track }: { track: RefObject<HTMLDivElement | null> })
       schedule()
     }
     const reset = () => { look = [0, 0, 0]; previous = -1; schedule() }
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule() })
-    observer.observe(root)
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (!visible && frame && !compact.matches) { cancelAnimationFrame(frame); frame = 0 }
+      else schedule()
+    })
+    observer.observe(element)
     const sizes = new ResizeObserver(resize)
     sizes.observe(root)
     sizes.observe(element)
+    sizes.observe(script)
+    if (footer) sizes.observe(footer)
     resize()
     if (document.fonts.status === 'loading') void document.fonts.ready.then(() => {
       if (disposed) return
-      print = makeStoryPrint()
+      print = undefined
       reset()
     })
     window.addEventListener('scroll', schedule, { passive: true })
+    play.addEventListener('click', playStory)
+    passportLink.addEventListener('click', followPassport)
+    window.addEventListener('wheel', stopPlayback, { passive: true })
+    window.addEventListener('pointerdown', stopPlayback, { passive: true })
+    window.addEventListener('keydown', stopPlayback)
     root.addEventListener('pointermove', move, { passive: true })
     root.addEventListener('pointerleave', reset)
     reduced.addEventListener('change', reset)
+    compact.addEventListener('change', resize)
+    window.addEventListener('resize', resize, { passive: true })
+    visual?.addEventListener('resize', resize, { passive: true })
+    visual?.addEventListener('scroll', schedule, { passive: true })
     document.addEventListener('visibilitychange', schedule)
     return () => {
       disposed = true
       observer.disconnect()
       sizes.disconnect()
       cancelAnimationFrame(frame)
+      stopPlayback()
+      play.removeEventListener('click', playStory)
+      passportLink.removeEventListener('click', followPassport)
+      window.removeEventListener('wheel', stopPlayback)
+      window.removeEventListener('pointerdown', stopPlayback)
+      window.removeEventListener('keydown', stopPlayback)
       window.removeEventListener('scroll', schedule)
       root.removeEventListener('pointermove', move)
       root.removeEventListener('pointerleave', reset)
       reduced.removeEventListener('change', reset)
+      compact.removeEventListener('change', resize)
+      window.removeEventListener('resize', resize)
+      visual?.removeEventListener('resize', resize)
+      visual?.removeEventListener('scroll', schedule)
       document.removeEventListener('visibilitychange', schedule)
     }
   }, [track])

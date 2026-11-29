@@ -11,13 +11,13 @@ export function paginate(passport: Passport): Spread[] {
       left: { label: 'Identity', title: passport.name, rows: [
         ['Origin and destination', `${passport.country} → ${passport.destination}`],
         ['Arrival year', String(passport.arrival)],
-        ['Verification', passport.verification.verified ? 'Verified in simulation' : 'Unverified'],
+        ['Verification', passport.verification.verified ? 'Complete' : 'Unverified'],
         ['Passport reference', passport.id], ['Issued', dateLabel(passport.issued)],
       ] },
       right: { label: 'Canadian Credit Equivalent', title: `${passport.assessment.score} / 850`, rows: [
         ['Assessment category', passport.assessment.rating], ['Longest account history', `${passport.assessment.months} months`],
-        ['Account coverage', `${passport.assessment.count} connected accounts`],
-      ], note: 'Illustrative assessment only' },
+        ['Account coverage', `${passport.assessment.count} accounts`],
+      ], note: 'Not an official Canadian credit score' },
     },
     { firstPage: 3, label: 'Finances & journey',
       left: { label: 'Financial summary · USD', title: 'Financial position', rows: [
@@ -27,7 +27,7 @@ export function paginate(passport: Passport): Spread[] {
       ] },
       right: { label: 'CreditBridge', title: 'Document notes',
         rows: [['Prepared for', passport.name], ['Issue reference', passport.id]],
-        note: 'Academic prototype · Synthetic records',
+        note: 'Academic prototype · Fictional records',
         journey: { origin: passport.country, destination: passport.destination } },
     },
   ]

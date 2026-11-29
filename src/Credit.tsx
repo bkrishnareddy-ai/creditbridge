@@ -14,8 +14,10 @@ import { ConnectionInstrument, SourceIllustration } from './ConnectionInstrument
 import { PassportGeneration } from './PassportPage'
 import { JourneyTrack } from './JourneyTrack'
 
-const retrievalSteps = ['Authorization granted', 'Accessing the authorized sample source', 'Locating eligible sample records', 'Retrieving account and repayment history', 'Financial records prepared for review']
-const assessmentSteps = ['Receiving the international account records', 'Verifying the longest account history', 'Applying account coverage', 'Resolving the illustrative Canadian equivalent']
+const retrievalSteps = ['Authorization granted', 'Opening the record source', 'Finding financial records', 'Organizing accounts and repayments', 'Records ready to review']
+const assessmentSteps = ['Reading account records', 'Checking the longest account history', 'Applying account coverage', 'Calculating your estimate']
+const verificationCues = [420, 570] as const
+const retrievalCues = [390, 415, 470, 525, 430] as const
 const labelOf = (record: Account) => record.label || record.type
 
 function RepaymentStrip({ payments }: { payments: Account['payments'] }) {
@@ -78,7 +80,10 @@ function AccountRow({ record, expanded, toggle }: { record: Account; expanded: b
 function Ledger({ records, country, onRefresh }: { records: Account[]; country: Country; onRefresh: () => void }) {
   const [filter, setFilter] = useState('All accounts')
   const [active, setActive] = useState<string | null>(null)
+  const [sourcesOpen, setSourcesOpen] = useState(false)
+  const sources = useId()
   const filtered = records.filter(row => filter === 'All accounts' || row.type === filter)
+  const institutions = [...new Set(records.map(record => record.institution))]
   return <section className="credit-ledger" aria-labelledby="ledger-title">
     <header className="ledger-intro">
       <h2 id="ledger-title">Your international ledger</h2>
@@ -93,13 +98,16 @@ function Ledger({ records, country, onRefresh }: { records: Account[]; country: 
           toggle={() => setActive(current => current === record.id ? null : record.id)} />)}
         {!filtered.length && <p className="panel-padding muted">There are no accounts in this view.</p>}
       </div>
-      <aside className="ledger-provenance">
-        <h3>Connected institutions</h3>
-        <ul>{[...new Set(records.map(record => record.institution))].map(name => <li key={name}><Landmark size={17} aria-hidden="true" />{name}</li>)}</ul>
+      <button className="ledger-sources-toggle" aria-controls={sources} aria-expanded={sourcesOpen} onClick={() => setSourcesOpen(!sourcesOpen)}>
+        <Landmark size={17} aria-hidden="true" /><span>Record sources <small>{institutions.length} institutions</small></span><ChevronDown size={18} aria-hidden="true" />
+      </button>
+      <aside className="ledger-provenance" id={sources} data-expanded={sourcesOpen}>
+        <h3>Institutions on file</h3>
+        <ul>{institutions.map(name => <li key={name}><Landmark size={17} aria-hidden="true" />{name}</li>)}</ul>
         {country === 'India' && <section className="origin-illustration" aria-label="Source illustration">
           <h4>Source illustration</h4>
           <div className="illustrative-origin"><strong>768 <small>/ 900</small></strong><span>Separate home-country example</span></div>
-          <h4>Illustrative repayment</h4><p>12 example periods · 1 delayed</p>
+          <h4>Repayment example</h4><p>12 periods · 1 delayed</p>
           <RepaymentStrip payments={repaymentExample} />
         </section>}
       </aside>
@@ -131,7 +139,7 @@ export function ScoreFactors({ result }: { result: Assessment }) {
   </dl>
 }
 
-const connectionSteps = ['Checking your sample financial identity', 'Confirming the requested access', 'Financial identity could not be verified']
+const connectionSteps = ['Checking your identity', 'Confirming access', 'Financial identity could not be verified']
 const workflow = ['Connect', 'Authorize', 'Retrieve', 'Review', 'Estimate', 'Passport']
 
 function CreditProgress({ stage, issued }: { stage: number; issued: boolean }) {
@@ -195,7 +203,7 @@ export function Credit() {
     if (!authorized || !profile || !selected || connection.step !== null) return
     const problem = authorizeFinancialDocument(profile, attempt === 'interrupted' ? 'match' : attempt, selected)
     setFailure(problem)
-    connection.start(problem ? [1000, 1420, 1500] : [1000, 1420], () => {
+    connection.start(problem ? [...verificationCues, 740] : verificationCues, () => {
       if (problem) {
         update(current => current.profile === profile ? log(current, 'Financial verification needs attention', failureDetails[problem].reason) : current)
       } else {
@@ -215,7 +223,7 @@ export function Credit() {
 
   const prepareRecords = useCallback((holder: Profile, grant: FinancialAuthorization, interrupted = false) => {
     setFailure(interrupted ? 'interrupted' : null)
-    startRetrieval(interrupted ? [850, 840, 990, 1280] : [850, 840, 950, 1100, 1000], () => {
+    startRetrieval(interrupted ? [...retrievalCues.slice(0, 3), 670] : retrievalCues, () => {
       if (interrupted) {
         update(current => current.profile === holder && current.financialAuthorization === grant
           ? log(current, 'Retrieval interrupted', failureDetails.interrupted.reason) : current)
@@ -242,7 +250,7 @@ export function Credit() {
         if (current.profile !== profile || !current.historyLinked || !current.financialAuthorization ||
           !current.verification?.verified || current.accounts !== accounts || current.assessment) return current
         const result = calculateAssessment(current.accounts)
-        return result ? log(invalidatePassport({ ...current, assessment: result }), 'Illustrative assessment generated', `${result.score} / 850 · ${result.rating}`) : current
+        return result ? log(invalidatePassport({ ...current, assessment: result }), 'Credit estimate generated', `${result.score} / 850 · ${result.rating}`) : current
       })
     })
   }
@@ -257,10 +265,9 @@ export function Credit() {
     if (!showConnection && !ready) stageHeading.current?.focus({ preventScroll: true })
   }, [configuring, showConnection, ready])
 
-  return <div className={ready ? 'credit-page credit-connected' : 'credit-page'}>
+  return <div className={ready ? 'credit-page credit-connected' : 'credit-page'} data-credit-stage={stage}>
     <div id="credit-title"><PageHeading label={ready ? `Connected records · ${country} · USD` : 'Credit workspace'}
-      title={ready ? 'Financial history' : 'Connect your financial history'}
-      description={ready ? undefined : 'Authorize a browser-local simulation and bring your sample records into one financial profile.'} /></div>
+      title={ready ? 'Financial history' : configuring ? 'Verify and authorize' : 'Connect your financial history'} /></div>
     <CreditProgress stage={stage} issued={Boolean(issued)} />
     {showConnection ? <SequenceStage label={verifying ? 'Financial identity verification' : 'Financial record retrieval'}
       labels={verifying ? verificationFailure ? [...connectionSteps.slice(0, 2), failureDetails[verificationFailure].title] : connectionSteps.slice(0, 2)
@@ -272,7 +279,7 @@ export function Credit() {
         : interrupted && retrievalStep === null ? <FailureRecovery failure="interrupted"
           retry={() => { if (profile && verification?.verified && financialAuthorization) prepareRecords(profile, financialAuthorization) }} /> : undefined}>
       {verificationFailure && verificationStep === 2 ? <FailureArt failure={verificationFailure}
-        entries={verificationFailure === 'mismatch' ? [profile!.name, 'Different sample holder'] : verificationFailure === 'duplicate' ? [selected, selected] : undefined} /> :
+        entries={verificationFailure === 'mismatch' ? [profile!.name, 'Different holder'] : verificationFailure === 'duplicate' ? [selected, selected] : undefined} /> :
         <ConnectionInstrument origin={country} method={verifying ? selected : financialAuthorization?.method ?? selected}
           phase={verifying ? verificationStep : activeRetrievalStep + 2} found={discovered}
           interrupted={interrupted && activeRetrievalStep === 3} />}
@@ -280,29 +287,26 @@ export function Credit() {
     !ready ? <div className="connection-layout" data-stage={stage}>
       <div className="connection-console">
         {!configuring ? <form className="form-panel" onSubmit={confirmOrigin}>
-          <h2 ref={stageHeading} tabIndex={-1}>Confirm your financial origin</h2>
+          <h2 ref={stageHeading} tabIndex={-1} className="sr-only">Select your financial origin</h2>
           <fieldset className="source-choices">
             <legend>Country of financial origin</legend>
             <div>{countries.map(item => <label key={item}>
               <input type="radio" name="financial-origin" value={item} checked={origin === item} onChange={() => setOrigin(item)} />
               <SourceIllustration country={item} />
-              <span><strong>{item}</strong><small>{originDocuments[item].length ? 'Sample records' : 'Retrieval unavailable'}</small></span>
+              <span><strong>{item}</strong><small>{originDocuments[item].length ? 'Available' : 'Retrieval unavailable'}</small></span>
               <span className="source-selected" aria-hidden="true">{origin === item && <Check size={12} />}</span>
             </label>)}</div>
           </fieldset>
-          {origin === 'Canada' ? <Notice>Canadian record retrieval is unavailable in this prototype. A SIN is never requested.</Notice> :
-            <p className="muted">Use the sample financial connection available for {origin}. Your destination is Canada.</p>}
-          {origin !== country && !!originDocuments[origin].length && <p className="muted">Confirming this change updates your profile and requires a new financial connection.</p>}
+          {!originDocuments[origin].length && <Notice>Canadian record retrieval is unavailable. No SIN is requested.</Notice>}
+          {origin !== country && !!originDocuments[origin].length && <p className="form-note">This changes your profile origin and starts a new connection.</p>}
           <div className="actions"><button className="button primary" disabled={!originDocuments[origin].length}>Connect financial history <ArrowRight size={17} /></button>
             {reconnect && <button className="button secondary" type="button" onClick={() => setReconnect(false)}>Back to records</button>}</div>
         </form> : <form className="form-panel" onSubmit={event => { event.preventDefault(); verify(scenario) }}>
-          <div><h2 ref={stageHeading} tabIndex={-1}>Verify and authorize</h2>
-            <p className="muted">A prepared identity links your profile to sample accounts, balances and repayment records from {country}.</p></div>
-          <DocumentChoices legend="Fictional verification method" items={originDocuments[country]} selected={selected} setSelected={setMethodChoice} />
-          <p className="form-note">Uses a preconfigured demonstration identity. Document numbers and bank credentials are never requested.</p>
+          <h2 ref={stageHeading} tabIndex={-1} className="sr-only">Choose a verification method</h2>
+          <DocumentChoices legend="Verification method" items={originDocuments[country]} selected={selected} setSelected={setMethodChoice} />
           <label className="consent-field"><input type="checkbox" required checked={authorized} onChange={event => setAuthorized(event.target.checked)} />
-            <span><strong>Authorize financial retrieval</strong><small>I allow CreditBridge to use this prepared identity to retrieve synthetic financial records on this device.</small></span></label>
-          <details className="simulation-options"><summary>Simulation scenario</summary>
+            <span><strong>Authorize financial retrieval</strong><small>Allow CreditBridge to retrieve fictional account and repayment records for {country}. No institution is contacted.</small></span></label>
+          <details className="simulation-options"><summary>Test scenarios</summary>
             <Field label="Financial authorization scenario"><select value={scenario} onChange={event => setScenario(event.target.value as FinancialScenario)}>
               {financialScenarios.map(([id, title]) => <option key={id} value={id}>{id === 'match' ? 'Successful connection' : title}</option>)}
             </select></Field>
@@ -314,7 +318,7 @@ export function Credit() {
       <ConnectionInstrument origin={configuring || financialAuthorization ? country : origin}
         method={configuring ? selected : financialAuthorization?.method ?? ''} phase={0} />
     </div> : <>
-      <div className="credit-quickbar"><p role="status"><Check size={14} /> Financial records connected</p>
+      <div className="credit-quickbar"><p role="status"><Check size={14} /> Financial records ready</p>
         {!assessment && scoring.step === null && <button type="button" className="text-link" onClick={assess}>Estimate score <ArrowRight size={14} /></button>}
         {assessment && <a className="text-link" href="#assessment">View assessment <ArrowRight size={14} /></a>}
       </div>
@@ -326,14 +330,14 @@ export function Credit() {
             step={scoring.step} kind="assessment"><AssessmentArt result={preview} records={accounts} step={scoring.step} /></SequenceStage> :
           assessment ? <div className="assessment-edition">
             <div className="score-display">
-              <p>Illustrative Canadian equivalent</p>
+              <p>Canadian credit estimate</p>
               <p className="result-score"><NumberReveal value={assessment.score} /><small> / 850</small></p>
               <div className="score-bar" aria-hidden="true"><motion.span initial={reduced ? false : { scaleX: 0 }} animate={{ scaleX: assessment.score / 850 }} transition={{ duration: reduced ? 0 : .65, ease: cinemaEase }} /></div>
             </div>
             <div className="score-editorial">
               <h2 tabIndex={-1} ref={scoreHeading}>{assessment.rating}</h2>
               <p>Built from {assessment.months} months of account history and {assessment.count} connected accounts.</p>
-              <p className="muted">Illustrative prototype assessment. Official credit bureaus and lenders use their own methods.</p>
+              <p className="muted">This is not an official Canadian credit score.</p>
               {issued ? <ActionLink to="/app/passport?open=1">View Credit Passport</ActionLink> :
                 <button className="button primary" onClick={() => setGenerating(true)}>Generate Credit Passport <ArrowRight size={17} /></button>}
             </div>
@@ -343,7 +347,7 @@ export function Credit() {
               <p className="muted">Savings, established credit and repayments are supporting evidence. Calculated {dateLabel(assessment.date)}.</p>
             </details>
           </div> : <div className="assessment-invitation">
-            <div><h2>Estimated credit score</h2><p>See how account age and coverage contribute to an illustrative Canadian-equivalent assessment.</p></div>
+            <div><h2>Estimated credit score</h2><p>Based on account age and coverage.</p></div>
             <button className="button primary" onClick={assess}>Generate estimated credit score <ArrowRight size={16} /></button>
           </div>}
       </section>

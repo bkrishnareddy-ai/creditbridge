@@ -35,7 +35,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 
 export function Consent({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return <label className="consent-field"><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />
-    <span><strong>Allow simulated sharing</strong><small>Withdrawing consent revokes active permissions stored in this browser.</small></span></label>
+    <span><strong>Allow local sharing</strong><small>Turning this off revokes all active permissions.</small></span></label>
 }
 
 export function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
@@ -44,8 +44,21 @@ export function Dialog({ title, children, close }: { title: string; children: Re
   useEffect(() => {
     const dialog = ref.current!
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const viewport = window.visualViewport
+    const compact = matchMedia('(max-width: 680px)')
+    const fitToKeyboard = () => {
+      if (compact.matches && viewport?.scale === 1 && document.documentElement.clientHeight - viewport.height > 120) {
+        dialog.style.setProperty('--dialog-keyboard-inset', `${Math.max(0, document.documentElement.clientHeight - viewport.height - viewport.offsetTop)}px`)
+        dialog.style.setProperty('--dialog-visible-height', `${viewport.height}px`)
+      } else {
+        dialog.style.removeProperty('--dialog-keyboard-inset')
+        dialog.style.removeProperty('--dialog-visible-height')
+      }
+    }
     dialog.showModal()
+    viewport?.addEventListener('resize', fitToKeyboard)
     return () => {
+      viewport?.removeEventListener('resize', fitToKeyboard)
       if (dialog.open) dialog.close()
       if (opener?.isConnected) opener.focus()
     }
