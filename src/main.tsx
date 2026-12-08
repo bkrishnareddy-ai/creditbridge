@@ -15,6 +15,7 @@ import './experience-refinements.css'
 import './hardcover.css'
 import './mobile.css'
 import { Landing } from './Landing'
+import { PresentationSpotlight } from './PresentationSpotlight'
 import { WorkspaceProvider } from './store'
 
 function Frame() {
@@ -52,4 +53,5 @@ const router = createBrowserRouter([{ element: <Frame />, hydrateFallbackElement
 
 createRoot(document.getElementById('root')!).render(<MotionConfig reducedMotion="user">
   <WorkspaceProvider><RouterProvider router={router} /></WorkspaceProvider>
+  <PresentationSpotlight />
 </MotionConfig>)
